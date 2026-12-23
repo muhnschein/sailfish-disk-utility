@@ -22,7 +22,7 @@ In this order; later step only once earlier ones hold:
 
 1. Change implemented.
 2. Tests added for it (regression test per bug).
-3. Tests proven to bite: each fails with change reverted or mutated. Report how (e.g. "22/22 mutations caught"); name what headless tests can't prove. Change touches a mutated file (`make -s mutants-paths`) → `make mutants-diff MUTANTS_DIFF=<diff>` clean.
+3. Tests proven to bite: each fails with change reverted or mutated. Report how (e.g. "22/22 mutations caught"); name what headless tests can't prove. Change touches a mutated file (`make -s mutants-paths`) → `make mutants-diff MUTANTS_DIFF=<diff>` clean, here or in PR's mutation job.
 4. `make check` green locally.
 5. PR CI green: CI, SonarQube (quality gate, new-code coverage, zero open issues or hotspots: `tools/sonar_issues.py`), CodeQL.
 6. Device: run RPM on test phone (see "Device tests"); give user RPM and evidence.
@@ -51,7 +51,7 @@ User tests RPM on phone; that test judges feel, lag, transitions. Say exactly wh
 - Every crate: `[lints] workspace = true`; workspace denies `unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`. `diskutil-qt` and binary may allow `unsafe_code` (Qt glue), rest stays denied.
 - Mutated on changed lines: `crates/diskutil-core/src` (`MUTANTS_PATHS`). Logic goes there, not into Qt glue.
 - `make check` needs cargo-nextest once `Cargo.toml` exists. Mutation, coverage, cargo-deny, RPM may be left to CI: say which.
-- `make rpm` = cross-build plus RPM in Sailfish SDK container (docker, `libc6-i386`); `make check-rpm` = no library search path, TLS alignment for libhybris, installs in target, libraries resolve. Expects `rpm/sailfish-disk-utility.spec` packaging `prebuilt/sailfish-disk-utility`, cargo feature `sailfish` in binary crate. CI job "Sailfish OS 5.2 aarch64 RPM" runs both, keeps RPM as artifact `sailfish-disk-utility-aarch64`.
+- `make rpm` = cross-build plus RPM in Sailfish SDK container (docker, `libc6-i386`); `make check-rpm` = no library search path, TLS alignment for libhybris, `main` exported for silica-qt5 booster (`-Wl,--export-dynamic-symbol=main`), installs in target, libraries resolve. Expects `rpm/sailfish-disk-utility.spec` packaging `prebuilt/sailfish-disk-utility`, cargo feature `sailfish` in binary crate. CI job "Sailfish OS 5.2 aarch64 RPM" runs both, keeps RPM as artifact `sailfish-disk-utility-aarch64`.
 - Local failure → rerun on untouched `main` before calling it environment.
 - Iterating → run only what change touches. Before every push: full `make check`. Docs-only PR: no build or test jobs (`tools/ci/changes.sh`).
 - Gate red → fix code, never loosen gate.
@@ -92,7 +92,7 @@ Every added or changed test, before push:
 
 ## Git and PRs
 
-- One branch, one PR per task. Stacked PR only when asked.
+- One branch, one PR per task. Stacked PR only when asked. PR's base changed → close and reopen it: else checks of old base stand.
 - Unrelated finding → tell user; separate PR or issue, not this PR.
 - Commit and PR titles: Conventional Commits, plain language, say outcome: `fix(format): a FAT label keeps its accents`. Types `feat` `fix` `perf` `refactor` `test` `docs` `ci` `build` `chore`; scope = app area or subsystem. Body says why, plain prose; brief, to the point. CI checks PR title and changelog fragment (`tools/ci/pr-rules.sh`).
 - PR body: the problem in a sentence or two, then how you fixed it. Describes PR as it is now: no history, no earlier rounds.

@@ -37,4 +37,5 @@ LD_LIBRARY_PATH="$dir/hostlib" exec "$dir/cross/bin/$triple-$tool" $sysroot "\$@
 WRAP
     chmod +x "$dir/bin/$triple-$tool"
 done
-"$dir/bin/$triple-gcc" --version | head -n 1
+"$dir/bin/$triple-gcc" --version
+echo "$image $target" > "$dir/sdk-id"

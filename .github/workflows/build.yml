@@ -15,7 +15,7 @@ env:
   CARGO_INCREMENTAL: 0
 jobs:
   changes:
-    name: What changed
+    name: What changed (SonarQube)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:

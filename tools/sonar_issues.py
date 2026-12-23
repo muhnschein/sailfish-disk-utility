@@ -43,4 +43,5 @@ def main(project, scope):
 
 
 if __name__ == "__main__":
-    sys.exit(main(os.environ["SONAR_PROJECT"], dict([os.environ["SONAR_SCOPE"].split("=", 1)])))
+    scope, value = os.environ["SONAR_SCOPE"].split("=", 1)
+    sys.exit(main(os.environ["SONAR_PROJECT"], {scope: value}))

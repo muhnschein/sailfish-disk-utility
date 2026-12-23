@@ -15,13 +15,17 @@ else
         echo "$dirty" | head -n 10 >&2
     fi
 fi
+rm -rf "$root/RPMS"
 work=$(mktemp -d)
 trap 'rm -rf "$work" 2>/dev/null || sudo rm -rf "$work"' EXIT
 src=$work/src
 mkdir -p "$src"
 (cd "$root" && git ls-files -z --cached --others --exclude-standard | xargs -0 cp --parents -t "$src")
 sdk=${SDK_CROSS_DIR:-$root/build-sdk-cross}
-[ -x "$sdk/bin/aarch64-meego-linux-gnu-gcc" ] || "$root/tools/ci/lift-sdk.sh" "$SDK_IMAGE" "$TARGET" "$sdk"
+if [ "$(cat "$sdk/sdk-id" 2>/dev/null)" != "$SDK_IMAGE $TARGET" ]; then
+    [ ! -d "$sdk" ] || rm -rf "$root/prebuilt"
+    "$root/tools/ci/lift-sdk.sh" "$SDK_IMAGE" "$TARGET" "$sdk"
+fi
 "$root/tools/ci/cross-build.sh" "$sdk" "$root/prebuilt"
 mkdir -p "$src/prebuilt"
 cp "$root/prebuilt/sailfish-disk-utility" "$src/prebuilt/"

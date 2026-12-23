@@ -39,7 +39,7 @@ def pin_version(path, text, start, end):
 QUOTE_RE = re.compile(r"""'(\\(u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^\\'\n])'""")
 RUST_RAW = re.compile(r'(?:br|cr|r)(#*)"')
 CPP_RAW = re.compile(r'R"([^()\\ ]{0,16})\(')
-HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*['\"]?([A-Za-z_]\w*)['\"]?")
+HEREDOC = re.compile(r"""(?<!<)<<(?!<)-?\s*\\?(['"]?)([^\s'"\\|;&<>()]+)\1""")
 REGEX_BEFORE = set("(,=:[!&|?{};+-*%<>~^") | {"", "return", "typeof", "case", "in"}
 HASH_BEFORE = {" ", "\t"}
 SHELL_HASH_BEFORE = {" ", "\t", ";", "(", "|", "&"}
@@ -208,7 +208,8 @@ def hash_comments(text, quotes="'\"", escapes=False):
 
 
 def heredoc_at(line, i):
-    return HEREDOC.match(line, i) if line.startswith("<<", i) else None
+    arithmetic = line.rfind("((", 0, i) > line.rfind("))", 0, i)
+    return HEREDOC.match(line, i) if line.startswith("<<", i) and not arithmetic else None
 
 
 def shell_line(line, quote):
@@ -224,7 +225,7 @@ def shell_line(line, quote):
         elif c == "#" and (i == 0 or line[i - 1] in SHELL_HASH_BEFORE):
             return i, quote, heredoc
         elif m:
-            heredoc = m.group(1)
+            heredoc = m.group(2)
         i += 1
     return None, quote, heredoc
 

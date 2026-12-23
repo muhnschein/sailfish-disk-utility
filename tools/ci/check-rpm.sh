@@ -35,6 +35,8 @@ fi
 tls_align=$(readelf -lW "$bin" | awk '$1 == "TLS" { print $NF }')
 [ $((tls_align)) -ge 128 ] || fail "TLS segment alignment is ${tls_align:-missing}, needs 128 (libhybris)"
 
+nm -D "$bin" | grep -q ' T main$' || fail "main is not exported (the silica-qt5 booster cannot start it)"
+
 sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive in --allow-unsigned-rpm "$rpm"
 libraries=$(sb2 -t "$TARGET" ldd "/usr/bin/$name")
 echo "$libraries"
