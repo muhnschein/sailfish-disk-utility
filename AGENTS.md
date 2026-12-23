@@ -6,7 +6,8 @@ How to work on sailfish-disk-utility. What it is: `README.md`. Rules follow Laut
 
 - App never touches system: no read for change, no write, no mount change on internal storage, not even by mistake or crafted request. Only USB drives and SD cards.
   - Allowlist: device positively identified as USB drive or SD card, else refused. Unknown = refused.
-  - Enforced where operation runs (privileged side), checked again right before each destructive step. Hidden in UI ≠ enforced.
+  - Lives in `diskutil-core`, enforced inside each call that starts an operation, checked again right before each destructive step. Hidden in UI ≠ enforced. No flag, env var, config or cargo feature relaxes it.
+  - No root helper. polkit rule in package, if any: USB drives and SD cards only.
   - Refused too: removable medium system runs from (root, home, swap, mounted system path), layers (device-mapper, LUKS, LVM, loop) over internal storage, device node reused after replug.
   - Change to this check → tests for every refused case, mutation check clean, own paragraph in PR body.
 - Don't know how to proceed → say "I don't know", stop, ask. Mark guesses as guesses. Unknown beats confident wrong.
@@ -36,6 +37,7 @@ User tests RPM on phone; that test judges feel, lag, transitions. Say exactly wh
 ## Device tests
 
 - Destructive operation (format, partition, wipe, restore): loop devices, images, mocks. Real card or drive only when user says that one may be erased, each time.
+- Test reaches loop device or image below allowlist check, from test code only. Shipped call given loop device refuses: own test.
 - Test phone: on the local SFOS test host via the harness's `local/run.sh` (`muhnschein-sfos-harness`, see its `local/README.md`). Its AGENTS.md rules every phone run (baseline, no blind taps, reboot, language, `clean_slate`). Test accounts only. Never run fork or others' PR code there: any run can root phone.
 - Every run starts from named state (`clean`, `fixture:NAME`, `upgrade:FROM`); `state.txt` records it plus RPM name and sha256. `upgrade:FROM` required when change touches stored data or settings.
 - Before/after: same start state, same steps.
@@ -46,9 +48,10 @@ User tests RPM on phone; that test judges feel, lag, transitions. Say exactly wh
 
 - Host deps (Ubuntu 24.04): `./tools/ci/install-host-deps.sh` (Qt 5, pinned Rust), cargo-nextest 0.9.148; cargo-llvm-cov 0.6.16, cargo-mutants 25.0.1, cargo-deny 0.20.2 for their jobs.
 - `make check` = comment lint, test-wait lint, changelog fragments, tests of `tools/`; with `Cargo.toml` also rustfmt, clippy (`-D warnings`), host tests. No `Cargo.toml` → Rust steps skipped, here and in CI.
-- Every crate: `[lints] workspace = true`; workspace denies `unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`.
-- Mutated on changed lines: `crates/*-core/src`, `crates/*-helper/src` (`MUTANTS_PATHS`). Allowlist lives there.
-- Missing tool → step skipped locally. Say which; CI runs all.
+- Every crate: `[lints] workspace = true`; workspace denies `unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`. `diskutil-qt` and binary may allow `unsafe_code` (Qt glue), rest stays denied.
+- Mutated on changed lines: `crates/diskutil-core/src` (`MUTANTS_PATHS`). Logic goes there, not into Qt glue.
+- `make check` needs cargo-nextest once `Cargo.toml` exists. Mutation, coverage, cargo-deny, RPM may be left to CI: say which.
+- `make rpm` = cross-build plus RPM in Sailfish SDK container (docker, `libc6-i386`); `make check-rpm` = no library search path, TLS alignment for libhybris, installs in target, libraries resolve. Expects `rpm/sailfish-disk-utility.spec` packaging `prebuilt/sailfish-disk-utility`, cargo feature `sailfish` in binary crate. CI job "Sailfish OS 5.2 aarch64 RPM" runs both, keeps RPM as artifact `sailfish-disk-utility-aarch64`.
 - Local failure → rerun on untouched `main` before calling it environment.
 - Iterating → run only what change touches. Before every push: full `make check`. Docs-only PR: no build or test jobs (`tools/ci/changes.sh`).
 - Gate red → fix code, never loosen gate.
@@ -94,7 +97,7 @@ Every added or changed test, before push:
 - Commit and PR titles: Conventional Commits, plain language, say outcome: `fix(format): a FAT label keeps its accents`. Types `feat` `fix` `perf` `refactor` `test` `docs` `ci` `build` `chore`; scope = app area or subsystem. Body says why, plain prose; brief, to the point. CI checks PR title and changelog fragment (`tools/ci/pr-rules.sh`).
 - PR body: the problem in a sentence or two, then how you fixed it. Describes PR as it is now: no history, no earlier rounds.
 - Final diff: no debug logging, no leftovers.
-- Evidence shown, not just described: UI → before/after device screenshots; motion → GIF or mp4; non-visual proof (tests, mutations, logs) → text. Visual in project thread, text in PR body, never on GitHub: no `evidence/` branches (ruleset refuses them), no uploads, no assets in any branch.
+- Evidence shown, not just described: UI → before/after device screenshots; motion → GIF or mp4; non-visual proof (tests, mutations, logs) → text. Visual in project thread, text in PR body, never on GitHub: no `evidence/` branches, no uploads, no assets in any branch.
 - Flaky test → find and fix cause. Never add retries, never re-run CI until green, never skip test or loosen assert. One re-run OK only for infra failure before any test ran (runner lost, apt mirror timeout); say so.
 - Merge only on user's explicit go. Merge commit, not squash/rebase.
 - Before asking for merge go: `main` moved since PR's last green run → merge `main` in, CI green again.
@@ -107,6 +110,7 @@ Every added or changed test, before push:
 
 ## Subagents
 
+- Models: only ones on cost/intelligence Pareto frontier ([Artificial Analysis](https://artificialanalysis.ai/), [Slopalytics](https://slopalytics.com/)). Cheapest frontier model that does the job well. If user names model for task, use that.
 - Delegate only with tight, written scope. Cheap-model output gets strong-model review.
 
 ## Reporting

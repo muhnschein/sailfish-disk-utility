@@ -2,5 +2,7 @@
 /coverage
 /mutants.out*
 /RPMS
+/prebuilt
+/build-sdk-cross
 __pycache__/
 /.claude

@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      spec: ${{ steps.spec.outputs.found }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -31,6 +32,9 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: ./tools/ci/changes.sh >> "$GITHUB_OUTPUT"
+      - id: spec
+        if: hashFiles('rpm/*.spec') != ''
+        run: echo "found=true" >> "$GITHUB_OUTPUT"
 
   check:
     name: Format, lint, host tests
@@ -68,7 +72,7 @@ jobs:
       - name: Diff against the base branch
         id: diff
         run: |
-          git diff HEAD^1 HEAD -- $(make -s mutants-paths) > "$RUNNER_TEMP/pr.diff"
+          make -s mutants-paths | xargs git diff HEAD^1 HEAD -- > "$RUNNER_TEMP/pr.diff"
           if [ -s "$RUNNER_TEMP/pr.diff" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -89,6 +93,33 @@ jobs:
         with:
           name: mutants-diff
           path: mutants.out/*.txt
+
+  rpm:
+    name: Sailfish OS 5.2 aarch64 RPM
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.spec == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Cross-build tools (i386 C library for the SDK compiler, Rust)
+        run: |
+          ./tools/ci/apt-install.sh --no-install-recommends libc6-i386
+          rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> prebuilt/target"
+      - name: Build the RPM in the Sailfish SDK
+        run: make rpm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sailfish-disk-utility-aarch64
+          path: RPMS/sailfish-disk-utility-*.rpm
+          if-no-files-found: error
+      - name: Library paths, installability on the target
+        run: make check-rpm
 
   changelog:
     name: Changelog fragments
