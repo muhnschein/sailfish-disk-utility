@@ -1,0 +1,6 @@
+/target
+/coverage
+/mutants.out*
+/RPMS
+__pycache__/
+/.claude
