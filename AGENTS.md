@@ -95,7 +95,7 @@ Every added or changed test, before push:
 - One branch, one PR per task. Stacked PR only when asked. PR's base changed → close and reopen it: else checks of old base stand.
 - Unrelated finding → tell user; separate PR or issue, not this PR.
 - Commit and PR titles: Conventional Commits, plain language, say outcome: `fix(format): a FAT label keeps its accents`. Types `feat` `fix` `perf` `refactor` `test` `docs` `ci` `build` `chore`; scope = app area or subsystem. Body says why, plain prose; brief, to the point. CI checks PR title and changelog fragment (`tools/ci/pr-rules.sh`).
-- PR body: the problem in a sentence or two, then how you fixed it. Describes PR as it is now: no history, no earlier rounds.
+- PR body: the problem in a sentence or two, then how you fixed it. End with the model and harness that did the work. Describes PR as it is now: no history, no earlier rounds.
 - Final diff: no debug logging, no leftovers.
 - Evidence shown, not just described: UI → before/after device screenshots; motion → GIF or mp4; non-visual proof (tests, mutations, logs) → text. Visual in project thread, text in PR body, never on GitHub: no `evidence/` branches, no uploads, no assets in any branch.
 - Flaky test → find and fix cause. Never add retries, never re-run CI until green, never skip test or loosen assert. One re-run OK only for infra failure before any test ran (runner lost, apt mirror timeout); say so.
@@ -115,6 +115,7 @@ Every added or changed test, before push:
 
 ## Reporting
 
+- Replies to user: caveman-full (see Comments and docs).
 - Lead with result. Say what was verified, what wasn't, what is guess.
 - Non-green step → name it and why. Never hide.
 - Bug report → search GitHub issues first, link match.
