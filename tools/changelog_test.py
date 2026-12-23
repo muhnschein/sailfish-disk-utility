@@ -246,9 +246,18 @@ class Check(Base):
         (repo.root / "changelog.d" / "12.md").mkdir()
         self.assert_message_not_crash(repo, "12.md")
 
-    def test_missing_changelog_gives_message_not_crash(self):
+    def test_before_the_first_release_there_is_no_changelog_and_collecting_starts_it(self):
+        repo = self.repo(FLAT, {"12.md": "- New.\n"})
+        (repo.root / "CHANGELOG.md").unlink()
+        self.assertEqual(repo.run("--check"), (0, ""))
+        self.assertFalse((repo.root / "CHANGELOG.md").exists())
+        self.assertEqual(repo.run("--collect"), (0, ""))
+        self.assertEqual(repo.changelog(), f"# Changelog\n\n## Unreleased\n\n- New. ([#12])\n\n{link(12)}\n")
+
+    def test_folder_named_like_the_changelog_gives_message_not_crash(self):
         repo = self.repo(FLAT)
         (repo.root / "CHANGELOG.md").unlink()
+        (repo.root / "CHANGELOG.md").mkdir()
         self.assert_message_not_crash(repo, "CHANGELOG.md")
 
     def test_fragment_not_in_utf8_gives_message_not_crash(self):

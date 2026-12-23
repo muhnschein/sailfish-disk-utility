@@ -8,6 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PULL_URL = "https://github.com/muhnschein/sailfish-disk-utility/pull/"
 CHANGELOG = "CHANGELOG.md"
 UNRELEASED = "## Unreleased"
+EMPTY = "# Changelog\n"
 FRAGMENT_NAME = re.compile(r"[1-9]\d*\.md", re.ASCII)
 LINK = re.compile(r"\[#(\d+)\]: (\S+)", re.ASCII)
 
@@ -97,17 +98,21 @@ def merged(text, fragments):
     return "\n".join(head + render_unreleased(groups, links) + tail)
 
 
+def read_changelog(root):
+    path = root / CHANGELOG
+    return path.read_text(encoding="utf-8") if path.exists() else EMPTY
+
+
 def check(root):
     read_fragments(root)
-    text = (root / CHANGELOG).read_text(encoding="utf-8")
+    text = read_changelog(root)
     if UNRELEASED in text.split("\n") and merged(text, []) != text:
         raise ChangelogError(f"{CHANGELOG}: '{UNRELEASED}' is not in the shape --collect writes")
 
 
 def collect(root):
     fragments = read_fragments(root)
-    path = root / CHANGELOG
-    path.write_text(merged(path.read_text(encoding="utf-8"), fragments), encoding="utf-8")
+    (root / CHANGELOG).write_text(merged(read_changelog(root), fragments), encoding="utf-8")
     for number, _ in fragments:
         (root / "changelog.d" / f"{number}.md").unlink()
     return len(fragments)
