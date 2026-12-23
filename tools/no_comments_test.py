@@ -82,6 +82,10 @@ class Hash(unittest.TestCase):
         text = "cat <<EOF\na\n# not a comment\nEOF\n# comment\n"
         self.assertEqual(found("a.sh", text), ["# comment"])
 
+    def test_shell_here_string_and_shift_open_no_heredoc(self):
+        for line in ('cat <<<word', 'cat <<<"word"', "cat <<< 'word'", "n=$((1 << 20))", "n=$((n<<2))"):
+            self.assertEqual(found("a.sh", f"{line}\n# comment\n"), ["# comment"], line)
+
     def test_shebang_only_on_first_line(self):
         self.assertEqual(found("a.sh", "echo\n#!/bin/sh\n"), ["#!/bin/sh"])
 

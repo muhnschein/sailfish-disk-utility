@@ -35,7 +35,7 @@ rules() {
     return 0
 }
 
-app=$'crates/disk-core/src/format.rs\ncrates/disk-core/tests/format.rs'
+app=$'crates/diskutil-core/src/format.rs\ncrates/diskutil-core/tests/format.rs'
 fix="fix(format): a label keeps its accents"
 
 rules pass "a fix with its entry" "$fix" with "$app"$'\nchangelog.d/7.md'
@@ -49,7 +49,7 @@ rules fail "a reworded translation without an entry" "fix(translations): German 
 rules fail "a new launcher icon without an entry" "feat(icon): rounder" without "icons/172x172/disk.png" changelog.d/7.md
 rules fail "a desktop entry change without an entry" "fix(launcher): the name fits" without "disk.desktop" changelog.d/7.md
 rules pass "a fix to CI alone needs none" "fix(ci): leak check frees the tool cache" without $'tools/ci/changes.sh\n.github/workflows/scheduled.yml'
-rules pass "a fix to tests alone needs none" "fix(format): race test waits for the model" without "crates/disk-core/tests/race.rs"
+rules pass "a fix to tests alone needs none" "fix(format): race test waits for the model" without "crates/diskutil-core/tests/race.rs"
 rules pass "a refactor of the app needs none" "refactor(format): job split in two" without "$app"
 rules pass "a test PR touching a test hook in the app needs none" "test(format): random plug orders" without "$app"
 rules pass "a merge train carries others' entries" "chore: merge train for the format page fixes" without "$app"$'\nchangelog.d/8.md'
@@ -65,7 +65,7 @@ rules fail "a capitalised type" "Fix(format): a label keeps its accents" with "$
 rules fail "an empty title" "" with "$app" "$shape"
 rules fail "a type not at the start" "WIP fix(format): a label keeps its accents" with "$app" "$shape"
 
-rules fail "CHANGELOG.md edited by a fix" "$fix" with $'CHANGELOG.md\nchangelog.d/7.md\ncrates/disk-core/src/format.rs' "only in a release"
+rules fail "CHANGELOG.md edited by a fix" "$fix" with $'CHANGELOG.md\nchangelog.d/7.md\ncrates/diskutil-core/src/format.rs' "only in a release"
 rules fail "CHANGELOG.md edited by a chore that is no release" "chore: merge train" with "CHANGELOG.md" "only in a release"
 rules pass "CHANGELOG.md edited by a release" "chore(release): 2.6.0" with $'CHANGELOG.md\nREADME.md'
 rules pass "a file only named like it" "docs: notes" with "store/CHANGELOG.md"
@@ -84,22 +84,18 @@ unset_() {
 TITLE="docs: notes" NUMBER=7 unset_ "no title given" TITLE
 TITLE="docs: notes" NUMBER=7 unset_ "no number given" NUMBER
 
-# Whole script on real merge commits: the PR's side alone is judged. Own git
-# config only: a signing or hook setting of the machine's fails the commits.
 git_() {
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null \
         git -C "$work/repo" -c user.name=t -c user.email=t@t "$@" >/dev/null
     return $?
 }
 
-# merged <pass|fail> <why> <shell changing the PR's side, run in the repo>
 merged() {
     local want=$1 why=$2 change=$3 got code=pass
     cases=$((cases + 1))
     rm -rf "$work/repo" && mkdir -p "$work/repo/qml" "$work/repo/changelog.d"
     echo a >"$work/repo/README.md"
     echo a >"$work/repo/qml/Page.qml"
-    # Second page: a merge reads an emptied qml/ as renamed, a conflict.
     echo a >"$work/repo/qml/Keep.qml"
     if ! { git_ init -q && git_ checkout -q -b base && git_ add . && git_ commit -qm base &&
         git_ checkout -q -b pr && (cd "$work/repo" && eval "$change") && git_ add -A && git_ commit -qm pr &&

@@ -29,7 +29,7 @@ case ${EVENT:-} in
         ;;
 esac
 
-if ! files=$(git diff --name-only "$base" HEAD); then
+if ! files=$(git diff --no-renames --name-only "$base" HEAD); then
     echo "changes: diff unreadable; running everything" >&2
     echo code=true
     exit 0

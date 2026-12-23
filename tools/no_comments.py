@@ -39,7 +39,7 @@ def pin_version(path, text, start, end):
 QUOTE_RE = re.compile(r"""'(\\(u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^\\'\n])'""")
 RUST_RAW = re.compile(r'(?:br|cr|r)(#*)"')
 CPP_RAW = re.compile(r'R"([^()\\ ]{0,16})\(')
-HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*['\"]?([A-Za-z_]\w*)['\"]?")
 REGEX_BEFORE = set("(,=:[!&|?{};+-*%<>~^") | {"", "return", "typeof", "case", "in"}
 HASH_BEFORE = {" ", "\t"}
 SHELL_HASH_BEFORE = {" ", "\t", ";", "(", "|", "&"}

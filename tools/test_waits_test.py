@@ -9,8 +9,8 @@ import unittest
 
 import test_waits as tw
 
-TEST = "crates/disk-core/tests/x.rs"
-SOURCE = "crates/disk-core/src/x.rs"
+TEST = "crates/diskutil-core/tests/x.rs"
+SOURCE = "crates/diskutil-core/src/x.rs"
 PAGE = "tests/qml/tst_x.qml"
 
 
@@ -96,8 +96,8 @@ class Rust(unittest.TestCase):
 
     def test_the_shared_helper_may_sleep(self):
         text = "pub async fn eventually() {\n    tokio::time::sleep(POLL).await;\n}\n"
-        self.assertEqual(lines("crates/disk-core/tests/wait/mod.rs", text), [])
-        self.assertEqual(lines("crates/disk-core/tests/other/mod.rs", text), [2])
+        self.assertEqual(lines("crates/diskutil-core/tests/wait/mod.rs", text), [])
+        self.assertEqual(lines("crates/diskutil-core/tests/other/mod.rs", text), [2])
 
 
 class Qml(unittest.TestCase):
@@ -134,7 +134,7 @@ class Qml(unittest.TestCase):
     def test_only_test_pages_are_checked(self):
         text = "Item {\n    function opened() {\n        tools.pump(300)\n    }\n}\n"
         self.assertEqual(lines("qml/pages/Home.qml", text), [])
-        self.assertEqual(lines("crates/disk-qt/tests/home_models.qml", text), [3])
+        self.assertEqual(lines("crates/diskutil-qt/tests/home_models.qml", text), [3])
         self.assertEqual(lines("tests/qml/host/tst_x.qml", text), [3])
         self.assertEqual(lines("tests/qml/wait.js", text), [])
 

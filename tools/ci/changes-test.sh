@@ -26,7 +26,7 @@ README.md"
 says false "changelog alone skips" "CHANGELOG.md"
 says false "a changelog fragment alone skips" "changelog.d/607.md"
 says false "agent rules alone skip" "AGENTS.md"
-says true "Rust source runs" "crates/disk-core/src/lib.rs"
+says true "Rust source runs" "crates/diskutil-core/src/lib.rs"
 says true "a page runs" "doc/PROJECT.md
 qml/pages/DirectoryPage.qml"
 says true "code after docs runs" "README.md
@@ -65,6 +65,10 @@ event true "a pull request with code runs" pull_request
 echo b > "$work/README.md"
 g add . && g commit -qm docs
 event true "a push with code, then docs, runs" push "$code"
+moved=$(git -C "$work" rev-parse HEAD)
+g mv main.rs notes.md && g commit -qm move
+event true "a pull request renaming code to docs runs" pull_request
+event true "a push renaming code to docs runs" push "$moved"
 
 echo "$cases cases"
 exit "$status"

@@ -345,6 +345,22 @@ fails() {
 fails always "index from the archive failing too fails the job"
 fails install-always "download from the archive failing too fails the job"
 
+mkdir -p "$work/hostbin"
+printf '#!/bin/sh\necho "$*" >>"%s"\n' "$work/host.log" >"$work/hostbin/sudo"
+printf '#!/bin/sh\n' >"$work/hostbin/rustup"
+chmod +x "$work/hostbin/sudo" "$work/hostbin/rustup"
+stage
+env -u GITHUB_ACTIONS PATH="$work/hostbin:$PATH" APT_SOURCES_DIR="$work/sources" \
+    "$root/tools/ci/install-host-deps.sh" >"$work/out" 2>&1
+cases=$((cases + 1))
+if grep -q '^apt-get install .*qtbase5-dev' "$work/host.log" && ! grep -qv '^apt-get ' "$work/host.log"; then
+    echo "selftest: ok   a developer's machine only installs packages, its apt sources stay"
+else
+    echo "selftest: FAIL a developer's machine got more than apt-get:" >&2
+    cat "$work/host.log" "$work/out" >&2
+    status=1
+fi
+
 echo "selftest: $cases case(s)"
 if [[ "$status" -ne 0 ]]; then
     echo "selftest: FAILED" >&2
